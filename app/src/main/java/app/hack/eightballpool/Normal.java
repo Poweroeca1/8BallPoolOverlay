@@ -121,14 +121,13 @@ public class Normal extends View {
         super.onDraw(canvas);
         float w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0) return;
-        if (aimX == 0f && aimY == 0f) {
-            aimX = w * 0.72f;
-            aimY = h * 0.50f;
-        }
-
         // Cue-ball alignment point is the center of the drawing area.
         float sx = w * 0.5f;
         float sy = (h - 105f) * 0.5f;
+        if ((aimX == 0f && aimY == 0f) || (Math.abs(aimX - w * 0.5f) < 1f && Math.abs(aimY - h * 0.5f) < 1f)) {
+            aimX = w * 0.72f;
+            aimY = sy;
+        }
         float dx = aimX - sx;
         float dy = aimY - sy;
         float len = (float)Math.hypot(dx, dy);
