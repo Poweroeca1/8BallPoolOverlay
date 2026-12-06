@@ -110,6 +110,44 @@ public class Normal extends View {
         c.drawCircle(cueX,cueY,ballR,white);
         c.drawCircle(targetX,targetY,ballR,white);
 
+        // Multi-ball collision preview: selectable object-ball colours and separate paths.
+        // Each numbered ball is manually positioned on the overlay; the first ball is the
+        // selected target. The remaining balls are shown as a rack of illustrative targets.
+        float[][] balls = new float[][] {
+            {targetX, targetY, 1f},
+            {targetX + 52f, targetY - 30f, 2f},
+            {targetX + 52f, targetY + 30f, 3f},
+            {targetX + 104f, targetY - 60f, 4f},
+            {targetX + 104f, targetY, 5f},
+            {targetX + 104f, targetY + 60f, 6f}
+        };
+        int[] ballColors = new int[] {
+            Color.rgb(235,75,75), Color.rgb(245,190,35), Color.rgb(45,115,225),
+            Color.rgb(120,65,180), Color.rgb(235,125,35), Color.rgb(40,170,110)
+        };
+        Paint[] ballPaints = new Paint[ballColors.length];
+        for (int i=0;i<ballColors.length;i++) {
+            ballPaints[i] = new Paint(Paint.ANTI_ALIAS_FLAG);
+            ballPaints[i].setColor(ballColors[i]);
+            ballPaints[i].setStyle(Paint.Style.FILL);
+        }
+        // Keep the preview rack inside the table; each ball gets a colour-coded trajectory.
+        for (int i=0;i<balls.length;i++) {
+            float bx = clamp(balls[i][0], ballR, w-ballR);
+            float by = clamp(balls[i][1], ballR, h-125f);
+            float angle = (float)(i * Math.PI / 3.0);
+            float vx = (float)Math.cos(angle), vy = (float)Math.sin(angle);
+            float travel = 95f + power * Math.min(w,h) * .30f;
+            float ex = clamp(bx + vx*travel, ballR, w-ballR);
+            float ey = clamp(by + vy*travel, ballR, h-125f);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setColor(ballColors[i]); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4f);
+            c.drawLine(bx,by,ex,ey,p);
+            c.drawCircle(ex,ey,9f,p);
+            if(i>0) c.drawCircle(bx,by,ballR,ballPaints[i]);
+            c.drawCircle(bx,by,ballR,white);
+        }
+
         // Object-ball path to the nearest cushion in the chosen direction.
         float maxT=Float.MAX_VALUE;
         if(ux>0) maxT=Math.min(maxT,(w-ballR-targetX)/ux);
