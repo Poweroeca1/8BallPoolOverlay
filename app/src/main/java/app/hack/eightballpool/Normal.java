@@ -5,177 +5,149 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
-
 import androidx.annotation.NonNull;
 
-/**
- * Manual, live shot-planning overlay.
- *
- * The center of the canvas is the manually aligned cue-ball position.
- * Drag the aiming handle to set direction and drag the power bar to
- * change the predicted travel distance. This is a geometric estimate,
- * not game-state reading or automated input.
- */
+/** Manual live shot planner. Drag cue/target markers and power slider. */
 public class Normal extends View {
-    private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint handle = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint trajectory = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint white = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint cuePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint targetPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint guidePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint objectPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint ghostPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stopPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint sliderTrack = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sliderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sliderFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    private float aimX, aimY;
-    private float power = 0.55f;
+    private float cueX, cueY, targetX, targetY;
+    private float power = .55f;
     private float downX, downY;
-    private boolean draggingPower;
-    private boolean draggingAim;
-    private final float handleRadius = 48f;
-    private final float cueRadius = 13f;
+    private int dragMode = 0; // 1 cue, 2 target, 3 power
+    private boolean initialized;
+    private final float ballR = 17f;
 
-    public Normal(Context context) { super(context); init(); }
-    public Normal(Context context, AttributeSet attrs) { super(context, attrs); init(); }
-    public Normal(Context context, AttributeSet attrs, int defStyleAttr) { super(context, attrs, defStyleAttr); init(); }
+    public Normal(Context c) { super(c); init(); }
+    public Normal(Context c, AttributeSet a) { super(c,a); init(); }
+    public Normal(Context c, AttributeSet a, int d) { super(c,a,d); init(); }
 
     private void init() {
-        line.setColor(Color.WHITE);
-        line.setStrokeWidth(4f);
-        line.setStyle(Paint.Style.STROKE);
-        shadow.setColor(Color.WHITE);
-        shadow.setAlpha(70);
-        shadow.setStrokeWidth(22f);
-        shadow.setStrokeCap(Paint.Cap.ROUND);
-        handle.setColor(Color.rgb(255, 190, 45));
-        handle.setStyle(Paint.Style.STROKE);
-        handle.setStrokeWidth(5f);
-        trajectory.setColor(Color.rgb(50, 220, 170));
-        trajectory.setStrokeWidth(6f);
-        trajectory.setStyle(Paint.Style.STROKE);
-        trajectory.setStrokeCap(Paint.Cap.ROUND);
-        stopPaint.setColor(Color.rgb(50, 220, 170));
-        stopPaint.setStyle(Paint.Style.STROKE);
-        stopPaint.setStrokeWidth(5f);
-        text.setColor(Color.WHITE);
-        text.setTextSize(27f);
-        text.setFakeBoldText(true);
-        sliderTrack.setColor(Color.argb(150, 255, 255, 255));
-        sliderTrack.setStrokeWidth(12f);
-        sliderTrack.setStrokeCap(Paint.Cap.ROUND);
-        sliderFill.setColor(Color.rgb(255, 190, 45));
-        sliderFill.setStrokeWidth(12f);
-        sliderFill.setStrokeCap(Paint.Cap.ROUND);
-        setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        white.setColor(Color.WHITE); white.setStyle(Paint.Style.STROKE); white.setStrokeWidth(3f);
+        cuePaint.setColor(Color.WHITE); cuePaint.setStyle(Paint.Style.FILL);
+        targetPaint.setColor(Color.rgb(235,75,75)); targetPaint.setStyle(Paint.Style.FILL);
+        guidePaint.setColor(Color.rgb(255,195,55)); guidePaint.setStrokeWidth(4f); guidePaint.setStyle(Paint.Style.STROKE);
+        objectPaint.setColor(Color.rgb(50,220,170)); objectPaint.setStrokeWidth(5f); objectPaint.setStyle(Paint.Style.STROKE);
+        ghostPaint.setColor(Color.rgb(255,195,55)); ghostPaint.setStrokeWidth(3f); ghostPaint.setStyle(Paint.Style.STROKE);
+        stopPaint.setColor(Color.rgb(50,220,170)); stopPaint.setStrokeWidth(4f); stopPaint.setStyle(Paint.Style.STROKE);
+        sliderPaint.setColor(Color.argb(160,255,255,255)); sliderPaint.setStrokeWidth(10f); sliderPaint.setStrokeCap(Paint.Cap.ROUND);
+        sliderFill.setColor(Color.rgb(255,195,55)); sliderFill.setStrokeWidth(10f); sliderFill.setStrokeCap(Paint.Cap.ROUND);
+        labelPaint.setColor(Color.WHITE); labelPaint.setTextSize(25f); labelPaint.setFakeBoldText(true);
+        setLayerType(View.LAYER_TYPE_SOFTWARE,null);
+    }
+
+    private float clamp(float v,float lo,float hi){ return Math.max(lo,Math.min(hi,v)); }
+    private void initPoints(){
+        if(initialized || getWidth()==0 || getHeight()==0) return;
+        cueX=getWidth()*.30f; cueY=(getHeight()-105f)*.52f;
+        targetX=getWidth()*.66f; targetY=(getHeight()-105f)*.46f;
+        initialized=true;
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    @Override public boolean onTouchEvent(MotionEvent event) {
-        float x = event.getX();
-        float y = event.getY();
-        float sliderY = getHeight() - 42f;
-        switch (event.getActionMasked()) {
+    @Override public boolean onTouchEvent(MotionEvent e){
+        initPoints();
+        float x=e.getX(), y=e.getY(), h=getHeight(), w=getWidth();
+        switch(e.getActionMasked()){
             case MotionEvent.ACTION_DOWN:
-                downX = x; downY = y;
-                draggingPower = y >= getHeight() - 105f;
-                draggingAim = !draggingPower;
-                if (draggingPower) updatePower(x);
-                return true;
+                downX=x; downY=y;
+                if(y>h-105f) dragMode=3;
+                else if(Math.hypot(x-cueX,y-cueY)<ballR*3) dragMode=1;
+                else if(Math.hypot(x-targetX,y-targetY)<ballR*3) dragMode=2;
+                else { targetX=x; targetY=y; dragMode=2; }
+                updateDrag(x,y,w,h); return true;
             case MotionEvent.ACTION_MOVE:
-                if (draggingPower) updatePower(x);
-                else if (draggingAim) {
-                    aimX = clamp(x, 12f, getWidth() - 12f);
-                    aimY = clamp(y, 12f, getHeight() - 115f);
-                }
-                invalidate();
-                return true;
+                updateDrag(x,y,w,h); invalidate(); return true;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
-                draggingPower = false;
-                draggingAim = false;
-                performClick();
-                return true;
+                dragMode=0; performClick(); return true;
         }
         return true;
     }
 
-    private void updatePower(float x) {
-        float left = getWidth() * 0.12f;
-        float right = getWidth() * 0.88f;
-        power = clamp((x - left) / (right - left), 0.05f, 1f);
+    private void updateDrag(float x,float y,float w,float h){
+        if(dragMode==3){
+            float left=w*.12f,right=w*.88f;
+            power=clamp((x-left)/(right-left),.03f,1f);
+        } else if(dragMode==1){
+            cueX=clamp(x,ballR,w-ballR); cueY=clamp(y,ballR,h-125f);
+        } else if(dragMode==2){
+            targetX=clamp(x,ballR,w-ballR); targetY=clamp(y,ballR,h-125f);
+        }
         invalidate();
     }
 
-    private float clamp(float v, float min, float max) {
-        return Math.max(min, Math.min(max, v));
+    @Override public boolean performClick(){ super.performClick(); return true; }
+
+    @Override protected void onDraw(@NonNull Canvas c){
+        super.onDraw(c); initPoints();
+        float w=getWidth(), h=getHeight();
+        if(w<=0||h<=0) return;
+        float dx=targetX-cueX,dy=targetY-cueY;
+        float d=(float)Math.hypot(dx,dy); if(d<1f)d=1f;
+        float ux=dx/d,uy=dy/d;
+        // Ghost-ball center: two ball radii behind the object ball.
+        float gx=targetX-ux*ballR*2f, gy=targetY-uy*ballR*2f;
+
+        // Aim guide and ghost contact point.
+        c.drawLine(cueX,cueY,gx,gy,guidePaint);
+        c.drawCircle(gx,gy,ballR,ghostPaint);
+        c.drawCircle(targetX,targetY,ballR,targetPaint);
+        c.drawCircle(cueX,cueY,ballR,cuePaint);
+        c.drawCircle(cueX,cueY,ballR,white);
+        c.drawCircle(targetX,targetY,ballR,white);
+
+        // Object-ball path to the nearest cushion in the chosen direction.
+        float maxT=Float.MAX_VALUE;
+        if(ux>0) maxT=Math.min(maxT,(w-ballR-targetX)/ux);
+        else if(ux<0) maxT=Math.min(maxT,(ballR-targetX)/ux);
+        if(uy>0) maxT=Math.min(maxT,(h-125f-ballR-targetY)/uy);
+        else if(uy<0) maxT=Math.min(maxT,(ballR-targetY)/uy);
+        maxT=Math.max(0,maxT);
+        float objEndX=targetX+ux*maxT, objEndY=targetY+uy*maxT;
+        c.drawLine(targetX,targetY,objEndX,objEndY,objectPaint);
+        c.drawCircle(objEndX,objEndY,10f,objectPaint);
+
+        // Approximate cue-ball roll after impact; power changes stop estimate immediately.
+        float remain=Math.max(0f,1f-power*.72f);
+        float sideX=-uy, sideY=ux;
+        float cueTravel=(70f+power*Math.min(w,h)*.52f)*remain;
+        float stopX=clamp(gx+sideX*cueTravel*.42f,ballR,w-ballR);
+        float stopY=clamp(gy+sideY*cueTravel*.42f,ballR,h-125f);
+        c.drawLine(gx,gy,stopX,stopY,objectPaint);
+        c.drawCircle(stopX,stopY,20f,stopPaint);
+        c.drawCircle(stopX,stopY,5f,stopPaint);
+
+        // Power slider.
+        float left=w*.12f,right=w*.88f,sy=h-42f;
+        c.drawLine(left,sy,right,sy,sliderPaint);
+        c.drawLine(left,sy,left+(right-left)*power,sy,sliderFill);
+        c.drawCircle(left+(right-left)*power,sy,14f,ghostPaint);
+        c.drawText("ERŐSSÉG  "+Math.round(power*100f)+"%",left,h-68f,labelPaint);
+        c.drawText("FEHÉR",Math.max(8f,cueX-36f),Math.max(28f,cueY-27f),labelPaint);
+        c.drawText("CÉL",Math.max(8f,targetX-20f),Math.max(28f,targetY-27f),labelPaint);
+        c.drawText("ÜTKÖZÉSI PONT",Math.min(gx+22f,w-220f),Math.max(28f,gy-18f),labelPaint);
+        c.drawText("VÁRHATÓ VÉGPONT",Math.min(stopX+22f,w-255f),Math.max(28f,stopY+28f),labelPaint);
     }
 
-    @Override public boolean performClick() {
-        super.performClick();
-        return true;
-    }
-
-    @Override protected void onDraw(@NonNull Canvas canvas) {
-        super.onDraw(canvas);
-        float w = getWidth(), h = getHeight();
-        if (w <= 0 || h <= 0) return;
-        // Cue-ball alignment point is the center of the drawing area.
-        float sx = w * 0.5f;
-        float sy = (h - 105f) * 0.5f;
-        if ((aimX == 0f && aimY == 0f) || (Math.abs(aimX - w * 0.5f) < 1f && Math.abs(aimY - h * 0.5f) < 1f)) {
-            aimX = w * 0.72f;
-            aimY = sy;
-        }
-        float dx = aimX - sx;
-        float dy = aimY - sy;
-        float len = (float)Math.hypot(dx, dy);
-        if (len < 1f) len = 1f;
-        float ux = dx / len, uy = dy / len;
-
-        // Direction guide and draggable aiming handle.
-        canvas.drawLine(sx, sy, aimX, aimY, shadow);
-        canvas.drawLine(sx, sy, aimX, aimY, line);
-        canvas.drawCircle(aimX, aimY, handleRadius, handle);
-        canvas.drawCircle(sx, sy, cueRadius, line);
-        canvas.drawCircle(sx, sy, cueRadius + 5f, shadow);
-
-        // Lightweight friction + rail-bounce estimate; recalculated on every drag.
-        float speed = 180f + power * Math.min(w, h) * 1.55f;
-        float px = sx, py = sy;
-        float vx = ux * speed, vy = uy * speed;
-        float minX = 14f, maxX = w - 14f;
-        float minY = 14f, maxY = h - 112f;
-        float friction = 0.992f;
-        android.graphics.Path path = new android.graphics.Path();
-        path.moveTo(px, py);
-        for (int i = 0; i < 420; i++) {
-            px += vx * 0.025f;
-            py += vy * 0.025f;
-            if (px < minX || px > maxX) { vx = -vx; px = clamp(px, minX, maxX); }
-            if (py < minY || py > maxY) { vy = -vy; py = clamp(py, minY, maxY); }
-            vx *= friction;
-            vy *= friction;
-            path.lineTo(px, py);
-            if ((float)Math.hypot(vx, vy) < 9f) break;
-        }
-        canvas.drawPath(path, trajectory);
-        canvas.drawCircle(px, py, 19f, stopPaint);
-        canvas.drawCircle(px, py, 5f, stopPaint);
-        canvas.drawText("Várható megállás", Math.min(px + 22f, w - 250f), Math.max(28f, py - 18f), text);
-
-        // Live power control.
-        float left = w * 0.12f, right = w * 0.88f, sliderY = h - 42f;
-        canvas.drawLine(left, sliderY, right, sliderY, sliderTrack);
-        canvas.drawLine(left, sliderY, left + (right - left) * power, sliderY, sliderFill);
-        canvas.drawCircle(left + (right - left) * power, sliderY, 17f, handle);
-        canvas.drawText("ERŐ " + Math.round(power * 100f) + "%", left, h - 70f, text);
-    }
-
-    public void setPositionCircle(float x, float y) {
-        aimX = x;
-        aimY = y;
+    public void setPositionCircle(float x,float y){
+        initPoints();
+        // Preserve the old API while setting the target handle.
+        targetX=clamp(x,ballR,getWidth()-ballR);
+        targetY=clamp(y,ballR,getHeight()-125f);
         invalidate();
     }
 }
