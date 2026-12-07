@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 class MainActivity : AppCompatActivity() {
     private val gamePackage = "com.miniclip.eightballpool"
     private var startAfterPermission = false
+    private var startLiveAfterPermission = false
     private val gold = Color.rgb(244, 185, 66)
     private val ink = Color.rgb(6, 19, 27)
     private val panel = Color.rgb(12, 39, 49)
@@ -40,6 +41,10 @@ class MainActivity : AppCompatActivity() {
         if (startAfterPermission && Settings.canDrawOverlays(this)) {
             startAfterPermission = false
             startHelper()
+        }
+        if (startLiveAfterPermission && Settings.canDrawOverlays(this)) {
+            startLiveAfterPermission = false
+            startActivity(Intent(this, LiveCaptureActivity::class.java))
         }
     }
 
@@ -98,7 +103,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(0, dp(28), 0, dp(8))
         })
         root.addView(label(
-            "Indíts engedélyezett élő képernyőfigyelést. A jelenlegi béta képkockákat elemez és színes objektumjelölteket számol.",
+            "Indíts élő képelemzést: a DR.POOL golyójelölteket keres a képernyőn, és körberajzolja őket az átfedő segédnézetben. A találatok pontossága játékfüggő béta.",
             Color.LTGRAY, 15f
         ).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(24)) })
 
@@ -109,14 +114,19 @@ class MainActivity : AppCompatActivity() {
         val live = actionButton("ÉLŐ AI-KÖVETÉS INDÍTÁSA")
         root.addView(live, matchWidth())
         live.setOnClickListener {
-            startActivity(Intent(this, LiveCaptureActivity::class.java))
+            if (!Settings.canDrawOverlays(this)) {
+                startLiveAfterPermission = true
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            } else {
+                startActivity(Intent(this, LiveCaptureActivity::class.java))
+            }
         }
 
         val info = actionButton("FUNKCIÓK")
         root.addView(info, matchWidth())
         info.setOnClickListener {
             Toast.makeText(this,
-                "Élő képernyőfelvétel • képkocka-elemzés • színes objektumjelöltek keresése. A pontos golyóazonosítás és útvonal-követés fejlesztés alatt.",
+                "Élő képernyőfelvétel • összefüggő képrégiók felismerése • golyójelöltek körberajzolása a játék fölött. A felismerés képfeldolgozás-alapú béta, nem garantáltan pontos AI.",
                 Toast.LENGTH_LONG).show()
         }
 
