@@ -30,6 +30,7 @@ public class Normal extends View {
     private int dragMode = 0; // 1 cue, 2 target, 3 power
     private boolean initialized;
     private final float ballR = 17f;
+    private final float[][] extraBalls = new float[5][2];
 
     public Normal(Context c) { super(c); init(); }
     public Normal(Context c, AttributeSet a) { super(c,a); init(); }
@@ -54,6 +55,11 @@ public class Normal extends View {
         if(initialized || getWidth()==0 || getHeight()==0) return;
         cueX=getWidth()*.30f; cueY=(getHeight()-105f)*.52f;
         targetX=getWidth()*.66f; targetY=(getHeight()-105f)*.46f;
+        float[][] offsets = {{2.2f,-1.1f},{2.2f,1.1f},{4.4f,-2.2f},{4.4f,0f},{4.4f,2.2f}};
+        for(int i=0;i<extraBalls.length;i++){
+            extraBalls[i][0]=clamp(targetX+offsets[i][0]*ballR,ballR,getWidth()-ballR);
+            extraBalls[i][1]=clamp(targetY+offsets[i][1]*ballR,ballR,getHeight()-125f);
+        }
         initialized=true;
     }
 
@@ -67,7 +73,13 @@ public class Normal extends View {
                 if(y>h-105f) dragMode=3;
                 else if(Math.hypot(x-cueX,y-cueY)<ballR*3) dragMode=1;
                 else if(Math.hypot(x-targetX,y-targetY)<ballR*3) dragMode=2;
-                else { targetX=x; targetY=y; dragMode=2; }
+                else {
+                    dragMode=2;
+                    for(int i=0;i<extraBalls.length;i++){
+                        if(Math.hypot(x-extraBalls[i][0],y-extraBalls[i][1])<ballR*2.5f){ dragMode=10+i; break; }
+                    }
+                    if(dragMode==2){ targetX=x; targetY=y; }
+                }
                 updateDrag(x,y,w,h); return true;
             case MotionEvent.ACTION_MOVE:
                 updateDrag(x,y,w,h); invalidate(); return true;
@@ -86,6 +98,10 @@ public class Normal extends View {
             cueX=clamp(x,ballR,w-ballR); cueY=clamp(y,ballR,h-125f);
         } else if(dragMode==2){
             targetX=clamp(x,ballR,w-ballR); targetY=clamp(y,ballR,h-125f);
+        } else if(dragMode>=10 && dragMode<10+extraBalls.length){
+            int index=dragMode-10;
+            extraBalls[index][0]=clamp(x,ballR,w-ballR);
+            extraBalls[index][1]=clamp(y,ballR,h-125f);
         }
         invalidate();
     }
@@ -110,17 +126,14 @@ public class Normal extends View {
         c.drawCircle(cueX,cueY,ballR,white);
         c.drawCircle(targetX,targetY,ballR,white);
 
-        // Colour-coded multi-ball preview. The target's direction follows the
-        // cue-to-target impact line. Nearby balls receive a simple collision-transfer
-        // direction based on the line between their centres.
-        float[][] balls = new float[][] {
-            {targetX, targetY},
-            {targetX + ballR*2.15f, targetY - ballR*1.05f},
-            {targetX + ballR*2.15f, targetY + ballR*1.05f},
-            {targetX + ballR*4.25f, targetY - ballR*2.10f},
-            {targetX + ballR*4.25f, targetY},
-            {targetX + ballR*4.25f, targetY + ballR*2.10f}
-        };
+        // Colour-coded preview. Drag each coloured ball to match the table layout.
+        // Directions are estimates, not a full rigid-body physics simulation.
+        float[][] balls = new float[6][2];
+        balls[0][0]=targetX; balls[0][1]=targetY;
+        for(int i=0;i<extraBalls.length;i++){
+            balls[i+1][0]=extraBalls[i][0];
+            balls[i+1][1]=extraBalls[i][1];
+        }
         int[] ballColors = new int[] {
             Color.rgb(235,75,75), Color.rgb(245,190,35), Color.rgb(45,115,225),
             Color.rgb(120,65,180), Color.rgb(235,125,35), Color.rgb(40,170,110)
@@ -186,6 +199,7 @@ public class Normal extends View {
         c.drawText("ERŐSSÉG  "+Math.round(power*100f)+"%",left,h-68f,labelPaint);
         c.drawText("FEHÉR",Math.max(8f,cueX-36f),Math.max(28f,cueY-27f),labelPaint);
         c.drawText("CÉL",Math.max(8f,targetX-20f),Math.max(28f,targetY-27f),labelPaint);
+        c.drawText("A SZÍNES GOLYÓKAT HÚZD A HELYÜKRE",left,h-100f,labelPaint);
         c.drawText("ÜTKÖZÉSI PONT",Math.min(gx+22f,w-220f),Math.max(28f,gy-18f),labelPaint);
         c.drawText("VÁRHATÓ VÉGPONT",Math.min(stopX+22f,w-255f),Math.max(28f,stopY+28f),labelPaint);
     }
