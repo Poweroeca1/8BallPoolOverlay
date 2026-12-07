@@ -110,43 +110,52 @@ public class Normal extends View {
         c.drawCircle(cueX,cueY,ballR,white);
         c.drawCircle(targetX,targetY,ballR,white);
 
-        // Multi-ball collision preview: selectable object-ball colours and separate paths.
-        // Each numbered ball is manually positioned on the overlay; the first ball is the
-        // selected target. The remaining balls are shown as a rack of illustrative targets.
+        // Colour-coded multi-ball preview. The target's direction follows the
+        // cue-to-target impact line. Nearby balls receive a simple collision-transfer
+        // direction based on the line between their centres.
         float[][] balls = new float[][] {
-            {targetX, targetY, 1f},
-            {targetX + 52f, targetY - 30f, 2f},
-            {targetX + 52f, targetY + 30f, 3f},
-            {targetX + 104f, targetY - 60f, 4f},
-            {targetX + 104f, targetY, 5f},
-            {targetX + 104f, targetY + 60f, 6f}
+            {targetX, targetY},
+            {targetX + ballR*2.15f, targetY - ballR*1.05f},
+            {targetX + ballR*2.15f, targetY + ballR*1.05f},
+            {targetX + ballR*4.25f, targetY - ballR*2.10f},
+            {targetX + ballR*4.25f, targetY},
+            {targetX + ballR*4.25f, targetY + ballR*2.10f}
         };
         int[] ballColors = new int[] {
             Color.rgb(235,75,75), Color.rgb(245,190,35), Color.rgb(45,115,225),
             Color.rgb(120,65,180), Color.rgb(235,125,35), Color.rgb(40,170,110)
         };
-        Paint[] ballPaints = new Paint[ballColors.length];
-        for (int i=0;i<ballColors.length;i++) {
-            ballPaints[i] = new Paint(Paint.ANTI_ALIAS_FLAG);
-            ballPaints[i].setColor(ballColors[i]);
-            ballPaints[i].setStyle(Paint.Style.FILL);
-        }
-        // Keep the preview rack inside the table; each ball gets a colour-coded trajectory.
         for (int i=0;i<balls.length;i++) {
-            float bx = clamp(balls[i][0], ballR, w-ballR);
-            float by = clamp(balls[i][1], ballR, h-125f);
-            float angle = (float)(i * Math.PI / 3.0);
-            float vx = (float)Math.cos(angle), vy = (float)Math.sin(angle);
-            float travel = 95f + power * Math.min(w,h) * .30f;
-            float ex = clamp(bx + vx*travel, ballR, w-ballR);
-            float ey = clamp(by + vy*travel, ballR, h-125f);
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setColor(ballColors[i]); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4f);
-            c.drawLine(bx,by,ex,ey,p);
-            c.drawCircle(ex,ey,9f,p);
-            if(i>0) c.drawCircle(bx,by,ballR,ballPaints[i]);
+            float bx=clamp(balls[i][0],ballR,w-ballR);
+            float by=clamp(balls[i][1],ballR,h-125f);
+            float vx,vy;
+            if(i==0) {
+                vx=ux; vy=uy;
+            } else {
+                float nx=bx-targetX, ny=by-targetY;
+                float nd=(float)Math.hypot(nx,ny);
+                if(nd<1f) nd=1f;
+                vx=nx/nd; vy=ny/nd;
+            }
+            float travel=(75f+power*Math.min(w,h)*.38f);
+            float ex=clamp(bx+vx*travel,ballR,w-ballR);
+            float ey=clamp(by+vy*travel,ballR,h-125f);
+            Paint pathPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            pathPaint.setColor(ballColors[i]);
+            pathPaint.setStyle(Paint.Style.STROKE);
+            pathPaint.setStrokeWidth(i==0?6f:4f);
+            pathPaint.setStrokeCap(Paint.Cap.ROUND);
+            c.drawLine(bx,by,ex,ey,pathPaint);
+            c.drawCircle(ex,ey,9f,pathPaint);
+            Paint fill=new Paint(Paint.ANTI_ALIAS_FLAG);
+            fill.setColor(ballColors[i]);
+            fill.setStyle(Paint.Style.FILL);
+            c.drawCircle(bx,by,ballR,fill);
             c.drawCircle(bx,by,ballR,white);
+            labelPaint.setTextSize(19f);
+            c.drawText(String.valueOf(i+1),bx-5f,by+7f,labelPaint);
         }
+        labelPaint.setTextSize(25f);
 
         // Object-ball path to the nearest cushion in the chosen direction.
         float maxT=Float.MAX_VALUE;
