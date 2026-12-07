@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#06131b"><title>CueCraft Control — Licenckezelő</title>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#06131b"><title>DR.POOL Control — Licenckezelő</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
 :root{color-scheme:dark;--bg:#050b12;--gold:#ffc65c;--cyan:#51e0d0;--muted:#91a5b4;--green:#57e2a2}
@@ -25,7 +25,7 @@ button:hover{transform:translateY(-1px);filter:brightness(1.08)}button.secondary
 .notice{margin:18px 0;padding:14px 16px;border:1px solid #6b542d;background:linear-gradient(110deg,#302719,#1d1b19);border-radius:13px;color:#ffdfa0;font-size:11px;line-height:1.7}.empty{text-align:center;color:var(--muted);padding:38px;font-size:12px}.small{color:#78909c;font-size:10px;line-height:1.6;margin-top:16px}
 @media(max-width:760px){.grid{grid-template-columns:1fr}.stats{gap:8px}.stat{padding:13px}.stat b{font-size:24px}.wrap{padding:20px 12px}.top h1{font-size:19px}.live{font-size:9px;padding:7px 9px}.hero h2{font-size:20px}}
 </style></head><body><main class="wrap">
-<header class="top"><div class="mark">8</div><div><h1>CUECRAFT CONTROL</h1><div class="sub">LICENSE MANAGEMENT • COMMAND CENTER</div></div><div class="live"><i class="dot"></i> LOCAL PANEL / BETA</div></header><div class="hero"><div><h2>Licenc központ</h2><p>Kulcsok létrehozása, állapotkezelés és export egy helyen.</p></div></div>
+<header class="top"><div class="mark">8</div><div><h1>DR.POOL CONTROL</h1><div class="sub">LICENSE MANAGEMENT • COMMAND CENTER</div></div><div class="live"><i class="dot"></i> LOCAL PANEL / BETA</div></header><div class="hero"><div><h2>Licenc központ</h2><p>Kulcsok létrehozása, állapotkezelés és export egy helyen.</p></div></div>
 <div class="stats"><div class="stat"><b id="total">0</b><span>ÖSSZES LICENC</span></div><div class="stat"><b id="active">0</b><span>AKTÍV</span></div><div class="stat"><b id="expired">0</b><span>LEJÁRT / TILTOTT</span></div></div>
 <div class="grid"><section class="card"><h2>Új licenckód létrehozása</h2>
 <label for="plan">Licenc típusa</label><select id="plan"><option value="7">7 napos próba</option><option value="30" selected>30 napos</option><option value="90">90 napos</option><option value="365">365 napos</option><option value="0">Élettartam</option></select>
@@ -37,8 +37,8 @@ button:hover{transform:translateY(-1px);filter:brightness(1.08)}button.secondary
 </section>
 <section class="card"><h2>Licenckulcsok</h2><div class="actions" style="margin:0 0 12px"><input id="search" placeholder="Keresés kódra vagy megjegyzésre…" style="flex:1;min-width:180px"><button class="secondary" id="export">CSV export</button></div>
 <div class="tablewrap"><table><thead><tr><th>KÓD</th><th>TÍPUS</th><th>ÁLLAPOT</th><th>MŰVELET</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty">Még nincs licenc. Hozz létre egyet a bal oldali panelen.</div></div></section></div>
-<div class="notice"><b>Fontos — jelenlegi béta:</b> ez egy helyi adminpanel-prototípus. A kódokat a böngésző helyi tárhelyén kezeli; másik eszközön nem látszanak, és a CueCraft APK még nem ellenőrzi őket szerveren. Éles értékesítéshez hitelesített admin belépés, szerveroldali kódellenőrzés, eszközaktiválás és adatbázis szükséges. Ne adj ki vele fizetős, éles licenceket.</div>
-<div class="small">CUECRAFT CONTROL CENTER / LOCAL PROTOTYPE / BUILD 0.2</div></main>
+<div class="notice"><b>Fontos — jelenlegi béta:</b> ez egy helyi adminpanel-prototípus. A kódokat a böngésző helyi tárhelyén kezeli; másik eszközön nem látszanak, és a DR.POOL APK még nem ellenőrzi őket szerveren. Éles értékesítéshez hitelesített admin belépés, szerveroldali kódellenőrzés, eszközaktiválás és adatbázis szükséges. Ne adj ki vele fizetős, éles licenceket.</div>
+<div class="small">DR.POOL CONTROL CENTER / LOCAL PROTOTYPE / BUILD 0.2</div></main>
 <script>
 const KEY='cuecraft.licenses.v1';let items=JSON.parse(localStorage.getItem(KEY)||'[]');
 const $=id=>document.getElementById(id);const save=()=>{localStorage.setItem(KEY,JSON.stringify(items));render()};
