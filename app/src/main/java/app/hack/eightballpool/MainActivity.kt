@@ -70,7 +70,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(logo)
 
         val title = TextView(this).apply {
-            text = "CUECRAFT"
+            text = "DR.POOL"
             textSize = 30f
             letterSpacing = .16f
             gravity = Gravity.CENTER
@@ -123,7 +123,7 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             setLineSpacing(dp(4).toFloat(), 1f)
         })
-        root.addView(label("CueCraft • Beta build", Color.GRAY, 11f).apply {
+        root.addView(label("DR.POOL • Beta build", Color.GRAY, 11f).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(28), 0, 0)
         })
