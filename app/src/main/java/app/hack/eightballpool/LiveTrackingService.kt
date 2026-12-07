@@ -171,6 +171,27 @@ class LiveTrackingService : Service() {
                 c.drawCircle(x, y, 3f, p)
                 c.drawText(if (b.white) "FEHÉR" else "#" + (index + 1), x + 12f, y - 10f, label)
             }
+
+            // Live geometric shot suggestion from the detected screen positions.
+            val mapped = balls.mapIndexed { index, b ->
+                ShotPhysics.Ball(index, ShotPhysics.Point(b.x * sx, b.y * sy),
+                    b.radius * (sx + sy) * .5f, b.white)
+            }
+            val insetX = width * .045f
+            val insetY = height * .12f
+            val bounds = ShotPhysics.Bounds(insetX, insetY, width - insetX, height - insetY)
+            val guide = ShotPhysics.bestGuide(mapped, bounds)
+            if (guide != null) {
+                val aim = Paint(3).apply { color = Color.rgb(255, 195, 55); strokeWidth = 5f; style = Paint.Style.STROKE }
+                val path = Paint(3).apply { color = Color.rgb(40, 220, 170); strokeWidth = 5f; style = Paint.Style.STROKE }
+                val ghost = Paint(3).apply { color = Color.rgb(255, 195, 55); strokeWidth = 3f; style = Paint.Style.STROKE }
+                c.drawLine(guide.cue.x, guide.cue.y, guide.ghost.x, guide.ghost.y, aim)
+                c.drawCircle(guide.ghost.x, guide.ghost.y, (balls.firstOrNull { it.white }?.radius ?: 16f) * sx, ghost)
+                c.drawLine(guide.objectBall.x, guide.objectBall.y, guide.objectEnd.x, guide.objectEnd.y, path)
+                c.drawLine(guide.ghost.x, guide.ghost.y, guide.cueEnd.x, guide.cueEnd.y, cue)
+                c.drawCircle(guide.pocket.x, guide.pocket.y, 13f, path)
+                c.drawText("CÉLZÁSI JAVASLAT  " + (guide.confidence * 100).toInt() + "%", insetX + 8f, insetY + 28f, label)
+            }
         }
     }
 
