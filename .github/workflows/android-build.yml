@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - feature/live-shot-prediction
+      - feature/drpool-live-tracking
   pull_request:
     branches:
       - master
