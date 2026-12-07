@@ -98,7 +98,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(0, dp(28), 0, dp(8))
         })
         root.addView(label(
-            "Állítsd be kézzel a golyók helyét, húzd az irányt és az erősséget, majd nézd meg az előrejelzést.",
+            "Indíts engedélyezett élő képernyőfigyelést. A jelenlegi béta képkockákat elemez és színes objektumjelölteket számol.",
             Color.LTGRAY, 15f
         ).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(24)) })
 
@@ -106,11 +106,17 @@ class MainActivity : AppCompatActivity() {
         root.addView(start, matchWidth())
         start.setOnClickListener { requestOverlayAndStart() }
 
+        val live = actionButton("ÉLŐ AI-KÖVETÉS INDÍTÁSA")
+        root.addView(live, matchWidth())
+        live.setOnClickListener {
+            startActivity(Intent(this, LiveCaptureActivity::class.java))
+        }
+
         val info = actionButton("FUNKCIÓK")
         root.addView(info, matchWidth())
         info.setOnClickListener {
             Toast.makeText(this,
-                "15 kézzel pozicionálható golyó • színes útvonalak • erősségállítás • ütközési pont becslés",
+                "Élő képernyőfelvétel • képkocka-elemzés • színes objektumjelöltek keresése. A pontos golyóazonosítás és útvonal-követés fejlesztés alatt.",
                 Toast.LENGTH_LONG).show()
         }
 
