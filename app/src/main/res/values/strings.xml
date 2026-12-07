@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">8 Ball Overlay</string>
-    <string name="normal">NORMAL</string>
+    <string name="app_name">DR.POOL</string>
+    <string name="brand_tagline">POOL AIMING STUDIO</string>
+    <string name="normal">AIM ASSIST</string>
     <string name="trickshot">TRICKSHOT</string>
     <string name="nineBall">9 BALL</string>
     <string name="hide">HIDE</string>
