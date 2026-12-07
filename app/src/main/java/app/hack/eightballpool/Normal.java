@@ -30,7 +30,7 @@ public class Normal extends View {
     private int dragMode = 0; // 1 cue, 2 target, 3 power
     private boolean initialized;
     private final float ballR = 17f;
-    private final float[][] extraBalls = new float[5][2];
+    private final float[][] extraBalls = new float[14][2];
 
     public Normal(Context c) { super(c); init(); }
     public Normal(Context c, AttributeSet a) { super(c,a); init(); }
@@ -55,10 +55,15 @@ public class Normal extends View {
         if(initialized || getWidth()==0 || getHeight()==0) return;
         cueX=getWidth()*.30f; cueY=(getHeight()-105f)*.52f;
         targetX=getWidth()*.66f; targetY=(getHeight()-105f)*.46f;
-        float[][] offsets = {{2.2f,-1.1f},{2.2f,1.1f},{4.4f,-2.2f},{4.4f,0f},{4.4f,2.2f}};
-        for(int i=0;i<extraBalls.length;i++){
-            extraBalls[i][0]=clamp(targetX+offsets[i][0]*ballR,ballR,getWidth()-ballR);
-            extraBalls[i][1]=clamp(targetY+offsets[i][1]*ballR,ballR,getHeight()-125f);
+        // Fifteen-ball rack, with each ball independently draggable.
+        int index=0;
+        for(int row=0;row<5;row++){
+            for(int col=0;col<=row;col++){
+                if(index>=extraBalls.length) break;
+                extraBalls[index][0]=clamp(targetX+(row+1)*ballR*1.95f,ballR,getWidth()-ballR);
+                extraBalls[index][1]=clamp(targetY+(col-row*.5f)*ballR*2.05f,ballR,getHeight()-125f);
+                index++;
+            }
         }
         initialized=true;
     }
@@ -126,9 +131,9 @@ public class Normal extends View {
         c.drawCircle(cueX,cueY,ballR,white);
         c.drawCircle(targetX,targetY,ballR,white);
 
-        // Colour-coded preview. Drag each coloured ball to match the table layout.
-        // Directions are estimates, not a full rigid-body physics simulation.
-        float[][] balls = new float[6][2];
+        // Colour-coded preview for all 15 object balls. Drag each ball to match
+        // the table layout. Directions remain estimated, not game-state detected.
+        float[][] balls = new float[15][2];
         balls[0][0]=targetX; balls[0][1]=targetY;
         for(int i=0;i<extraBalls.length;i++){
             balls[i+1][0]=extraBalls[i][0];
@@ -136,7 +141,10 @@ public class Normal extends View {
         }
         int[] ballColors = new int[] {
             Color.rgb(235,75,75), Color.rgb(245,190,35), Color.rgb(45,115,225),
-            Color.rgb(120,65,180), Color.rgb(235,125,35), Color.rgb(40,170,110)
+            Color.rgb(120,65,180), Color.rgb(235,125,35), Color.rgb(40,170,110),
+            Color.rgb(130,35,55), Color.rgb(35,35,35), Color.rgb(245,190,35),
+            Color.rgb(45,115,225), Color.rgb(235,75,75), Color.rgb(120,65,180),
+            Color.rgb(235,125,35), Color.rgb(40,170,110), Color.rgb(130,35,55)
         };
         for (int i=0;i<balls.length;i++) {
             float bx=clamp(balls[i][0],ballR,w-ballR);
